@@ -124,6 +124,7 @@ import app.lawnchair.command.CustomAction
 import app.lawnchair.command.CustomActionStore
 import app.lawnchair.command.CustomActions
 import app.lawnchair.command.FavoriteStore
+import app.lawnchair.command.HistorySettingStore
 import app.lawnchair.command.ImportCommandsActivity
 import app.lawnchair.command.ParseResult
 import app.lawnchair.command.ParsedCommand
@@ -732,6 +733,16 @@ fun CommandActionsPreferences(openEdit: String = "") {
                         )
                     }
                     PreferenceGroup(heading = stringResource(R.string.cmd_pref_group_history)) {
+                        var saving by remember { mutableStateOf(HistorySettingStore.saving(context)) }
+                        SwitchPreference(
+                            checked = saving,
+                            onCheckedChange = {
+                                saving = it
+                                HistorySettingStore.setSaving(context, it)
+                            },
+                            label = stringResource(CommandR.string.cmd_pref_save_history),
+                            description = stringResource(CommandR.string.cmd_pref_save_history_hint),
+                        )
                         ClickablePreference(
                             label = stringResource(R.string.cmd_pref_clear_history),
                             subtitle = if (history.isEmpty()) {

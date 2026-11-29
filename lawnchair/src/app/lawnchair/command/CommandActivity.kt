@@ -538,11 +538,13 @@ private fun CommandScreen(onClose: () -> Unit) {
         if (action is CommandAction.AiSetup) return
         // A variable holds what the user chose to keep apart: an address, a code. It stays out of the history too.
         if (action is CommandAction.SetVariable) return
+        CommandUsage.record(context, CommandUsage.keysFor(action, command, aliases))
+        // The history is off in the settings: nothing that holds the typed line is written.
+        if (!HistorySettingStore.saving(context)) return
+        // The watch ranks "most used" with the runs of the bar too. Its key is the first word, which may be the whole line.
+        net.mdantas.terminal.wear.bridge.TerminalWear.commandRan(context, WatchRules.letterOf(command))
         history = CommandEngine.pushHistory(history, command)
         CommandActivity.saveHistory(context, history)
-        CommandUsage.record(context, CommandUsage.keysFor(action, command, aliases))
-        // The watch ranks "most used" with the runs of the bar too.
-        net.mdantas.terminal.wear.bridge.TerminalWear.commandRan(context, WatchRules.letterOf(command))
         StatsStore.record(context, command.trim())
         ContextStore.record(context, command.trim())
     }
