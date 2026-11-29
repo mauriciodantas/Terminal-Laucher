@@ -325,15 +325,19 @@ private fun Viewfinder(focusAt: Offset?) {
  * codes that zxing misses); zxing, on the brightness plane, is the second try, also inverted.
  */
 private class QrAnalyzer(private val onText: (String) -> Unit) : ImageAnalysis.Analyzer {
-    private val scanner = BarcodeScanning.getClient(
-        BarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build(),
-    )
+    private val scanner = runCatching {
+        BarcodeScanning.getClient(
+            BarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build(),
+        )
+    }.getOrNull()
     private val reader = MultiFormatReader().apply {
         setHints(mapOf(DecodeHintType.POSSIBLE_FORMATS to listOf(BarcodeFormat.QR_CODE), DecodeHintType.TRY_HARDER to true))
     }
     private var lastEmpty = 0L
 
-    fun close() = scanner.close()
+    fun close() {
+        scanner?.close()
+    }
 
     @androidx.annotation.OptIn(androidx.camera.core.ExperimentalGetImage::class)
     override fun analyze(image: ImageProxy) {
@@ -355,9 +359,10 @@ private class QrAnalyzer(private val onText: (String) -> Unit) : ImageAnalysis.A
 
     @androidx.annotation.OptIn(androidx.camera.core.ExperimentalGetImage::class)
     private fun mlKit(image: ImageProxy): String? {
+        val client = scanner ?: return null
         val media = image.image ?: return null
         val input = InputImage.fromMediaImage(media, image.imageInfo.rotationDegrees)
-        val codes = Tasks.await(scanner.process(input), 3, TimeUnit.SECONDS)
+        val codes = Tasks.await(client.process(input), 3, TimeUnit.SECONDS)
         // Prefer the bytes read as UTF-8: a theme with accents must come back intact.
         return codes.firstNotNullOfOrNull { code ->
             code.rawBytes?.let { String(it, Charsets.UTF_8) }?.takeIf { it.isNotEmpty() && '\uFFFD' !in it } ?: code.rawValue?.takeIf { it.isNotEmpty() }

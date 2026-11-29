@@ -35,3 +35,9 @@
 
 # App Functions: classes opcionais da plataforma (Android 16+) que a biblioteca referencia
 -dontwarn com.android.extensions.appfunctions.**
+
+# ML Kit / Firebase ComponentDiscovery instancia ComponentRegistrar via reflexão (getDeclaredConstructor().newInstance());
+# firebase-components 16.1.0 omite { <init>(); }, fazendo o R8 full mode remover os construtores de BarcodeRegistrar, VisionCommonRegistrar e CommonComponentRegistrar.
+-keep class * implements com.google.firebase.components.ComponentRegistrar {
+    <init>();
+}
